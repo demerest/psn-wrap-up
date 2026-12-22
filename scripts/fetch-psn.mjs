@@ -32,10 +32,14 @@ const OUT_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../public/dat
 const PLATFORMS = { ps5_native_game: 'PS5', ps4_game: 'PS4', pspc_game: 'PC' };
 
 const NPPSO_HELP = `
-How to get a fresh NPSSO token:
-  1. Log in to https://www.playstation.com in your browser.
-  2. Visit https://ca.account.sony.com/api/v1/ssocookie
-  3. Copy the 64-character "npsso" value into PSN_NPSSO in your .env file.
+How to get (or refresh) an NPSSO token — full guide in README section 1:
+  1. In a private window, open https://ca.account.sony.com/api/v1/ssocookie and sign in
+     on the Sony page it redirects to (not the playstation.com homepage widget).
+  2. Or sign in at https://my.account.sony.com/ or https://store.playstation.com/,
+     then reopen the ssocookie URL in the same window.
+  3. Or copy the "npsso" cookie from DevTools > Application > Cookies.
+An "invalid_grant / Invalid login" response means no live SSO session cookie exists —
+repeat the steps, then put the value in .env as PSN_NPSSO=...
 `;
 
 function fail(message) {

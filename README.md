@@ -24,11 +24,31 @@ Your NPSSO token never leaves your machine and is never committed (`.env` is git
 
 ## 1. Get your NPSSO token
 
-1. Log in to [playstation.com](https://www.playstation.com) in your browser.
-2. Visit <https://ca.account.sony.com/api/v1/ssocookie>.
-3. Copy the 64-character `npsso` value from the JSON response.
+The `ssocookie` endpoint only answers if your browser holds a **live Sony SSO session**.
+An `{"error":"invalid_grant","error_description":"Invalid login"}` response means the
+session cookie is missing — commonly because the playstation.com sign-in widget never
+sets it (observed on RU accounts: the homepage shows "not logged in" right after login).
+Work through these in order, each in a **private/incognito window**:
 
-Tokens expire — if a fetch fails with an auth error, grab a fresh one.
+1. **Sign in on the SSO page itself.** Open <https://ca.account.sony.com/api/v1/ssocookie>
+   *first*: unauthenticated it redirects to Sony's sign-in page. Log in **there**, not via
+   the playstation.com homepage widget. You should land back on `{"npsso": "..."}`.
+2. **Sign in on another Sony property, then retry.** Log in at
+   <https://my.account.sony.com/> (account management) or <https://store.playstation.com/>,
+   then reopen the ssocookie URL in the same window.
+3. **Copy the cookie straight from the browser.** After any successful login, open
+   DevTools → Application → Cookies and look for a cookie named `npsso` (under
+   `.account.sony.com` / `.sonyentertainmentnetwork.com`). Its value *is* the token —
+   this works even when the ssocookie endpoint misbehaves.
+4. **Change the variables.** Different browser, extensions off (ad/privacy blockers can
+   drop the session cookies), cookies allowed for `*.sonyentertainmentnetwork.com`.
+
+The token is equivalent to your password and expires after roughly two months — refresh
+it the same way whenever a fetch starts failing with an auth error.
+
+If every login path bounces back to a "not signed in" page, the web session for your
+account region is broken server-side; there is no browser-side fix, and this project
+then runs on the bundled demo data.
 
 ## 2. Set up
 
