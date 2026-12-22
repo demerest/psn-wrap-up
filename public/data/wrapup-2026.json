@@ -1,13 +1,13 @@
 {
   "meta": {
     "year": 2026,
-    "generatedAt": "2026-12-22T15:12:16.801Z",
+    "generatedAt": "2026-12-22T15:36:45.574Z",
     "source": "psn-api",
-    "playtimeNote": "Playtime is the cumulative lifetime total PSN reports for each title you played in 2026 — not just the hours spent inside 2026."
+    "playtimeNote": "PSN publishes no per-year playtime: games are ranked by trophies earned in 2026, and hours are the cumulative lifetime totals PSN reports for each title."
   },
   "profile": {
     "onlineId": "anton_kavaliou_1",
-    "avatarUrl": "http://psn-rsc.prod.dl.playstation.net/psn-rsc/avatar/EP9000/PPSA01968_00-DEATHSDCAVATAR09_26DB7974B0CFEF01F967_l.png",
+    "avatarUrl": "assets/avatar.png",
     "trophyLevel": 416,
     "nextLevelProgress": 17,
     "lifetimeTrophies": {
@@ -19,7 +19,7 @@
   },
   "summary": {
     "gamesPlayed2026": 88,
-    "totalHours2026": 2132.9,
+    "totalHours2026": 2133.4,
     "trophiesEarned2026": 681,
     "byType": {
       "platinum": 13,
@@ -32,53 +32,58 @@
   "topGames": [
     {
       "rank": 1,
-      "name": "ELDEN RING",
-      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202107/0902/fS3Hhaq06TqLrbjMVplA8MaY.png",
+      "name": "Mortal Shell II",
+      "imageUrl": "assets/cover-1.png",
       "platform": "PS5",
-      "playCount": 329,
-      "hours": 401.9,
-      "sharePct": 18.8,
-      "lastPlayed": "2026-08-30T14:46:18.170000Z"
+      "playCount": 110,
+      "hours": 79.8,
+      "trophies2026": 53,
+      "sharePct": 7.8,
+      "lastPlayed": "2026-09-28T16:30:09.500000Z"
     },
     {
       "rank": 2,
-      "name": "DEATH STRANDING 2: ON THE BEACH",
-      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202502/2711/cbc6c3135660ec68eacc766959a766b36d7ce3fa6010ca88.png",
+      "name": "Resident Evil Requiem",
+      "imageUrl": "assets/cover-2.png",
       "platform": "PS5",
-      "playCount": 182,
-      "hours": 241.4,
-      "sharePct": 11.3,
-      "lastPlayed": "2026-08-12T15:06:35.680000Z"
+      "playCount": 55,
+      "hours": 53.6,
+      "trophies2026": 50,
+      "sharePct": 7.3,
+      "lastPlayed": "2026-05-08T15:55:50.410000Z"
     },
     {
       "rank": 3,
-      "name": "Lies of P",
-      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202305/2308/06b354c8015b3c71e54f43aa883aab4641285d4a91734681.png",
-      "platform": "PS5",
-      "playCount": 165,
-      "hours": 151.8,
-      "sharePct": 7.1,
-      "lastPlayed": "2026-07-03T15:36:25.040000Z"
+      "name": "Grim Fandango Remastered",
+      "imageUrl": "assets/cover-3.png",
+      "platform": "PS4",
+      "playCount": 16,
+      "hours": 13.9,
+      "trophies2026": 48,
+      "sharePct": 7,
+      "lastPlayed": "2026-04-08T18:51:58.450000Z"
     },
     {
       "rank": 4,
-      "name": "Nine Sols",
-      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202409/1611/b3c75af796ea9931524b4c5f9500e801bb49be5664d52c17.png",
-      "platform": "Other",
-      "playCount": 141,
-      "hours": 117.9,
-      "sharePct": 5.5,
-      "lastPlayed": "2026-05-04T09:14:34.960000Z"
+      "name": "Syberia - Remastered",
+      "imageUrl": "assets/cover-4.png",
+      "platform": "PS5",
+      "playCount": 8,
+      "hours": 9.6,
+      "trophies2026": 41,
+      "sharePct": 6,
+      "lastPlayed": "2026-02-01T18:15:33.440000Z"
     },
     {
       "rank": 5,
-      "name": "Broforce",
-      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202010/1206/ZBrZdWMpe8J5dHsXfJxWsGHr.png",
-      "platform": "PS4",
-      "playCount": 66,
-      "hours": 97.4,
-      "sharePct": 4.6,
-      "lastPlayed": "2026-08-14T21:52:16.000000Z"
+      "name": "Nine Sols",
+      "imageUrl": "assets/cover-5.png",
+      "platform": "Other",
+      "playCount": 141,
+      "hours": 117.9,
+      "trophies2026": 36,
+      "sharePct": 5.3,
+      "lastPlayed": "2026-05-04T09:14:34.960000Z"
     }
   ],
   "milestones": {
@@ -88,7 +93,7 @@
       "iconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR38256_00/387e5a42-7fa0-4d6c-85b6-6ad493c114f0.png",
       "type": "bronze",
       "earnedAt": "2026-01-01T11:57:01Z",
-      "earnedRate": 38.6
+      "earnedRate": 38.5
     },
     "rarest": {
       "name": "Harper? I Barely Know Her!",

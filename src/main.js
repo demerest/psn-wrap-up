@@ -3,6 +3,9 @@ import { toPng } from 'html-to-image';
 
 const BASE = import.meta.env.BASE_URL;
 
+/* fetch-time bundled images are stored site-relative ("assets/cover-1.png") */
+const assetUrl = (u) => (!u || /^https?:/i.test(u) ? u : `${BASE}data/${u}`);
+
 /* ------------------------------------------------------------------ */
 /* data loading: live 2026 fetch first, mock fallback                  */
 /* ------------------------------------------------------------------ */
@@ -78,7 +81,7 @@ const iconDownload = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3
 
 function avatarHTML(profile, cls = '') {
   if (profile?.avatarUrl) {
-    return `<img class="avatar ${cls}" src="${esc(profile.avatarUrl)}" alt="" referrerpolicy="no-referrer"
+    return `<img class="avatar ${cls}" src="${esc(assetUrl(profile.avatarUrl))}" alt="" referrerpolicy="no-referrer"
       onerror="this.outerHTML='<div class=&quot;avatar-fallback ${cls}&quot;>${esc(initials(profile.onlineId))}</div>'" />`;
   }
   return `<div class="avatar-fallback ${cls}">${esc(initials(profile?.onlineId))}</div>`;
@@ -90,7 +93,7 @@ function coverHTML(game, cls) {
   const fbCls = cls.includes('cover') ? 'cover-fallback' : 'thumb-fallback';
   const initialsText = esc(initials(game.name));
   if (!game.imageUrl) return `<div class="${fbCls}" style="display:grid;${bg}">${initialsText}</div>`;
-  return `<img class="${cls}" src="${esc(game.imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer"
+  return `<img class="${cls}" src="${esc(assetUrl(game.imageUrl))}" alt="" loading="lazy" referrerpolicy="no-referrer"
     onerror="this.style.display='none';this.nextElementSibling.style.display='grid'" />
     <div class="${fbCls}" style="display:none;${bg}">${initialsText}</div>`;
 }
@@ -129,7 +132,7 @@ function renderTopGames(data) {
   const games = data.topGames || [];
   if (!games.length) {
     return `<section class="card reveal"><div class="section-kicker">Top 5 Games</div>
-      <h2 class="section-title">Your most-played titles of 2026</h2>
+      <h2 class="section-title">Your most trophy-active titles of 2026</h2>
       <div class="empty-note">No games played in 2026 — or PSN didn't report any. Run <code>npm run fetch-data</code> once your 2026 activity shows up.</div></section>`;
   }
   const [first, ...rest] = games;
@@ -143,7 +146,7 @@ function renderTopGames(data) {
         <div class="game-name">${esc(g.name)}</div>
         <div class="game-sub">
           <span class="chip ${esc(String(g.platform).toLowerCase())}">${esc(g.platform)}</span>
-          <span>${fmtNum(g.playCount)} plays</span><span>·</span><span>${fmtHours(g.hours)} hrs</span>
+          <span>${fmtNum(g.trophies2026 ?? 0)} trophies</span><span>·</span><span>${fmtHours(g.hours)} hrs lifetime</span>
         </div>
         <div class="bar"><span data-w="${Math.min(100, g.sharePct || 0)}"></span></div>
       </div>
@@ -154,7 +157,7 @@ function renderTopGames(data) {
   return `
   <section class="card reveal">
     <div class="section-kicker">Top 5 Games</div>
-    <h2 class="section-title">Your most-played titles of 2026</h2>
+    <h2 class="section-title">Your most trophy-active titles of 2026</h2>
     <div class="top-grid">
       <div class="spotlight">
         ${coverHTML(first, 'cover')}
@@ -163,15 +166,15 @@ function renderTopGames(data) {
           <h3>${esc(first.name)}</h3>
           <div class="spotline-meta">
             <span class="chip ${esc(String(first.platform).toLowerCase())}">${esc(first.platform)}</span>
-            <span>${fmtNum(first.playCount)} plays</span><span>·</span><span>${fmtHours(first.sharePct)}% of your 2026 hours</span>
+            <span>${fmtNum(first.playCount)} plays</span><span>·</span><span>${fmtHours(first.hours)} hrs lifetime</span>
           </div>
-          <div class="hours-big">${fmtHours(first.hours)}<span class="unit">hours</span></div>
+          <div class="hours-big">${fmtNum(first.trophies2026 ?? 0)}<span class="unit">trophies in 2026</span></div>
           <div class="bar" style="max-width:320px"><span data-w="${Math.min(100, first.sharePct || 0)}"></span></div>
         </div>
       </div>
       <div class="rank-list">${rows}</div>
     </div>
-    <p class="playtime-note">${esc(data.meta?.playtimeNote || 'Hours are cumulative lifetime totals PSN reports per title.')}</p>
+    <p class="playtime-note">${esc(data.meta?.playtimeNote || 'PSN reports no per-year playtime: hours are cumulative lifetime totals and ranking uses trophies earned in 2026.')}</p>
   </section>`;
 }
 
@@ -186,7 +189,7 @@ function renderTrophies(data) {
       ? `
     <div class="milestone">
       <div class="m-kind">${kind}</div>
-      ${t.iconUrl ? `<img class="m-icon" src="${esc(t.iconUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='${medalSVG(t.type, 54).replace(/'/g, '&#39;').replace(/\n/g, '')}'" />` : medalSVG(t.type || 'bronze', 54)}
+      ${t.iconUrl ? `<img class="m-icon" src="${esc(assetUrl(t.iconUrl))}" alt="" referrerpolicy="no-referrer" data-type="${esc(t.type || 'bronze')}" />` : medalSVG(t.type || 'bronze', 54)}
       <h4>${esc(t.name || 'Trophy')}</h4>
       <div class="m-game">${esc(t.game || '')}</div>
       <div class="m-date">${fmtDate(t.earnedAt)}${t.type ? ` · ${esc(t.type[0].toUpperCase() + t.type.slice(1))}` : ''}</div>
@@ -351,6 +354,12 @@ function wireExport() {
       ${renderChart(data)}
       ${renderRecap(data, demo)}
     </div>`;
+  // trophy icon CDN is unreachable from some networks; swap in the local medal
+  document.querySelectorAll('img.m-icon').forEach((img) => {
+    img.addEventListener('error', () => {
+      img.outerHTML = medalSVG(img.dataset.type || 'bronze', 54);
+    });
+  });
   animateBars();
   observeReveals();
   wireExport();

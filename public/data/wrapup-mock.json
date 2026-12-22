@@ -3,7 +3,7 @@
     "year": 2026,
     "generatedAt": "2026-12-22T00:00:00Z",
     "source": "mock",
-    "playtimeNote": "Playtime is the cumulative lifetime total PSN reports for each title you played in 2026 — not just the hours spent inside 2026."
+    "playtimeNote": "PSN publishes no per-year playtime: games are ranked by trophies earned in 2026, and hours are the cumulative lifetime totals PSN reports for each title."
   },
   "profile": {
     "onlineId": "WrapUpDemo",
@@ -27,7 +27,8 @@
       "platform": "PS5",
       "playCount": 58,
       "hours": 142.6,
-      "sharePct": 29.3,
+      "trophies2026": 58,
+      "sharePct": 26.7,
       "lastPlayed": "2026-12-18T20:11:00Z"
     },
     {
@@ -37,7 +38,8 @@
       "platform": "PS4",
       "playCount": 23,
       "hours": 118.2,
-      "sharePct": 24.3,
+      "trophies2026": 41,
+      "sharePct": 18.9,
       "lastPlayed": "2026-08-02T17:45:00Z"
     },
     {
@@ -47,7 +49,8 @@
       "platform": "PS4",
       "playCount": 141,
       "hours": 87.9,
-      "sharePct": 18.1,
+      "trophies2026": 35,
+      "sharePct": 16.1,
       "lastPlayed": "2026-11-29T21:03:00Z"
     },
     {
@@ -57,7 +60,8 @@
       "platform": "PS4",
       "playCount": 9,
       "hours": 63.4,
-      "sharePct": 13.0,
+      "trophies2026": 29,
+      "sharePct": 13.4,
       "lastPlayed": "2026-05-14T19:22:00Z"
     },
     {
@@ -67,7 +71,8 @@
       "platform": "PS5",
       "playCount": 77,
       "hours": 41.8,
-      "sharePct": 8.6,
+      "trophies2026": 20,
+      "sharePct": 9.2,
       "lastPlayed": "2026-12-29T23:30:00Z"
     }
   ],

@@ -29,6 +29,7 @@ const YEAR = 2026;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PAGE_SIZE = 100;
 const OUT_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/wrapup-2026.json');
+const ASSET_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/assets');
 
 const PLATFORMS = { ps5_native_game: 'PS5', ps4_game: 'PS4', pspc_game: 'PC' };
 
@@ -112,6 +113,29 @@ function bestAvatarUrl(avatars) {
   });
   scored.sort((a, b) => b.px - a.px);
   return scored[0].url;
+}
+
+/**
+ * Mirror a remote image into public/data/assets and return the site-relative path.
+ * Some PSN CDNs are unreachable from certain networks (and http: avatars are mixed
+ * content on the https site), so bundling makes the page self-contained. On failure
+ * the original URL is kept and the frontend falls back to its local artwork.
+ */
+async function downloadAsset(url, name) {
+  if (!/^https?:/i.test(url)) return url;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    const ext = (url.match(/\.(png|jpe?g|webp)(?:\?|$)/i)?.[1] || 'png').toLowerCase();
+    const file = `${name}.${ext}`;
+    mkdirSync(ASSET_DIR, { recursive: true });
+    writeFileSync(resolve(ASSET_DIR, file), buf);
+    return `assets/${file}`;
+  } catch (err) {
+    console.warn(`      Warning: could not bundle ${name} (${err?.message || err}); keeping the remote URL.`);
+    return url;
+  }
 }
 
 /* ---------------- fetch & compute ---------------- */
@@ -209,19 +233,6 @@ async function main() {
   }
   const merged = [...byConcept.values()];
   const totalHours2026 = merged.reduce((s, g) => s + g.mergedHours, 0);
-  const topGames = [...merged]
-    .sort((a, b) => b.mergedHours - a.mergedHours)
-    .slice(0, 5)
-    .map((g, i) => ({
-      rank: i + 1,
-      name: g.localizedName || g.name,
-      imageUrl: g.imageUrl || '',
-      platform: PLATFORMS[g.category] || 'Other',
-      playCount: g.mergedPlays,
-      hours: round1(g.mergedHours),
-      sharePct: totalHours2026 > 0 ? round1((g.mergedHours / totalHours2026) * 100) : 0,
-      lastPlayed: g.lastPlayedDateTime || null,
-    }));
 
   console.log('[4/6] Fetching trophy titles…');
   let trophyTitles;
@@ -287,7 +298,56 @@ async function main() {
     console.warn(`      Warning: 0 trophies earned in ${YEAR} — if the target has 2026 trophy activity, its Trophies list must be public ("Anyone").`);
   }
 
-  console.log('[6/6] Computing 2026 stats…');
+  // Rank by trophies earned in 2026: PSN publishes no per-year playtime, and
+  // lifetime hours alone let an old favorite outrank the games actually played
+  // in 2026 (hours stay on the card as a clearly-labeled secondary figure).
+  const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const trophiesByGame = new Map();
+  for (const t of trophies2026) {
+    const k = normName(t.game);
+    if (k.length >= 4) trophiesByGame.set(k, (trophiesByGame.get(k) || 0) + 1);
+  }
+  // trophy titles and store names differ ("Devil May Cry" vs "Devil May Cry 5"),
+  // so accept prefix matches in either direction once names are long enough
+  const matchKey = (k) => {
+    if (!k || k.length < 4) return null;
+    if (trophiesByGame.has(k)) return k;
+    for (const tk of trophiesByGame.keys()) {
+      if (tk.startsWith(k) || k.startsWith(tk)) return tk;
+    }
+    return null;
+  };
+  const matchedKeys = new Set();
+  const ranked = merged
+    .map((g) => {
+      const tk = matchKey(normName(g.localizedName || g.name));
+      const count = tk ? trophiesByGame.get(tk) : 0;
+      if (tk) matchedKeys.add(tk);
+      return { g, count };
+    })
+    .sort((a, b) => b.count - a.count || b.g.mergedHours - a.g.mergedHours)
+    .slice(0, 5);
+  const unmatched = [...trophiesByGame.keys()].filter((k) => !matchedKeys.has(k));
+  if (unmatched.length > 0) {
+    console.warn(`      Note: ${unmatched.length} title(s) with 2026 trophies did not name-match a 2026 played game: ${unmatched.slice(0, 5).join(', ')}`);
+  }
+  const topGames = ranked.map(({ g, count }, i) => ({
+    rank: i + 1,
+    name: g.localizedName || g.name,
+    imageUrl: g.imageUrl || '',
+    platform: PLATFORMS[g.category] || 'Other',
+    playCount: g.mergedPlays,
+    hours: round1(g.mergedHours),
+    trophies2026: count,
+    sharePct: trophies2026.length > 0 ? round1((count / trophies2026.length) * 100) : 0,
+    lastPlayed: g.lastPlayedDateTime || null,
+  }));
+
+  console.log('[6/6] Computing 2026 stats and bundling images…');
+  avatarUrl = await downloadAsset(avatarUrl, 'avatar');
+  for (const g of topGames) {
+    if (g.imageUrl) g.imageUrl = await downloadAsset(g.imageUrl, `cover-${g.rank}`);
+  }
   const byType = { platinum: 0, gold: 0, silver: 0, bronze: 0 };
   const monthly = MONTHS.map((month) => ({ month, count: 0 }));
   for (const t of trophies2026) {
@@ -310,7 +370,7 @@ async function main() {
       generatedAt: new Date().toISOString(),
       source: 'psn-api',
       playtimeNote:
-        'Playtime is the cumulative lifetime total PSN reports for each title you played in 2026 — not just the hours spent inside 2026.',
+        'PSN publishes no per-year playtime: games are ranked by trophies earned in 2026, and hours are the cumulative lifetime totals PSN reports for each title.',
     },
     profile: {
       onlineId,
