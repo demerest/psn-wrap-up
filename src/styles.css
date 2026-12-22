@@ -393,14 +393,15 @@ body {
   border: 1px solid rgba(0, 162, 255, 0.35);
   box-shadow: 0 30px 80px rgba(0, 4, 13, 0.6);
 }
-.recap-head { display: flex; align-items: center; gap: 14px; }
+.recap-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.recap-head > div { min-width: 0; flex: 1 1 auto; }
 .recap-head .avatar, .recap-head .avatar-fallback { width: 52px; height: 52px; }
-.recap-head .r-id { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; }
+.recap-head .r-id { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; overflow-wrap: anywhere; }
 .recap-head .r-year {
   margin-left: auto;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.5rem;
+  font-size: clamp(1.15rem, 5vw, 1.5rem);
   background: linear-gradient(100deg, var(--blue-bright), var(--blue));
   -webkit-background-clip: text;
   background-clip: text;
