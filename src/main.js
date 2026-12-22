@@ -354,11 +354,24 @@ function wireExport() {
       ${renderChart(data)}
       ${renderRecap(data, demo)}
     </div>`;
-  // trophy icon CDN is unreachable from some networks; swap in the local medal
+  // some PSN CDNs are unreachable from certain networks; they may either error
+  // or blackhole the request, so fall back to local art on error AND after 4s
   document.querySelectorAll('img.m-icon').forEach((img) => {
-    img.addEventListener('error', () => {
-      img.outerHTML = medalSVG(img.dataset.type || 'bronze', 54);
-    });
+    const swap = () => {
+      if (img.isConnected && (!img.complete || img.naturalWidth === 0)) {
+        img.outerHTML = medalSVG(img.dataset.type || 'bronze', 54);
+      }
+    };
+    img.addEventListener('error', swap, { once: true });
+    setTimeout(swap, 4000);
+  });
+  document.querySelectorAll('img.cover, img.thumb').forEach((img) => {
+    setTimeout(() => {
+      if (!img.isConnected || img.naturalWidth > 0) return;
+      img.style.display = 'none';
+      const sib = img.nextElementSibling;
+      if (sib) sib.style.display = 'grid';
+    }, 4000);
   });
   animateBars();
   observeReveals();
