@@ -100,6 +100,8 @@ async function probe(url, width, height, label, shotPath) {
       overflowX: de.scrollWidth - de.clientWidth,
       overflowing,
       hasBackLink: Boolean(document.querySelector('a[href="index.html"]')),
+      couplets: document.querySelectorAll('.epic-couplet').length,
+      deeds: document.querySelectorAll('.epic-deed').length,
       footLink: Boolean(document.querySelector('footer a[href="deep.html"]')),
       bodyText: document.body.innerText.slice(0, 80),
     };
@@ -127,6 +129,8 @@ async function probe(url, width, height, label, shotPath) {
 await probe(`${BASE_URL}/psn-wrap-up/deep.html`, 1280, 900, 'DEEP@1280', join(process.cwd(), 'probe-deep-desktop.png'));
 await probe(`${BASE_URL}/psn-wrap-up/deep.html`, 412, 900, 'DEEP@412', join(process.cwd(), 'probe-deep-mobile.png'));
 await probe(`${BASE_URL}/psn-wrap-up/`, 1280, 900, 'MAIN@1280', null);
+await probe(`${BASE_URL}/psn-wrap-up/ballad.html`, 1280, 900, 'BALLAD@1280', join(process.cwd(), 'probe-ballad-desktop.png'));
+await probe(`${BASE_URL}/psn-wrap-up/ballad.html`, 412, 900, 'BALLAD@412', null);
 
 console.log('consoleErrors:', JSON.stringify(consoleErrors.slice(0, 5)));
 ws.close();

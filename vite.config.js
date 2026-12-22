@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         main: root('./index.html'),
         deep: root('./deep.html'),
+        ballad: root('./ballad.html'),
       },
     },
   },

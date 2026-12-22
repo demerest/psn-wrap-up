@@ -231,7 +231,7 @@ function renderRecap(data, demo) {
     <button class="btn" id="export-png">${iconDownload}Download Summary PNG</button>
     <div class="export-msg" id="export-msg" role="status"></div>
   </section>
-  <footer class="site-foot">PSN Wrap-Up 2026 · personal project · data from playstation.com<br /><a href="deep.html">Deep stats: full 2026 dataset →</a></footer>`;
+  <footer class="site-foot">PSN Wrap-Up 2026 · personal project · data from playstation.com<br /><a href="deep.html">Deep stats: full 2026 dataset →</a> · <a href="ballad.html">The Epic of 2026 →</a></footer>`;
 }
 
 /* ------------------------------------------------------------------ */
