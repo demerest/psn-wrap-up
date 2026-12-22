@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "year": 2026,
+    "generatedAt": "2026-12-22T00:00:00Z",
+    "source": "mock",
+    "playtimeNote": "Playtime is the cumulative lifetime total PSN reports for each title you played in 2026 — not just the hours spent inside 2026."
+  },
+  "profile": {
+    "onlineId": "WrapUpDemo",
+    "avatarUrl": "",
+    "trophyLevel": 41,
+    "nextLevelProgress": 63.2,
+    "lifetimeTrophies": { "platinum": 4, "gold": 87, "silver": 210, "bronze": 640 }
+  },
+  "summary": {
+    "gamesPlayed2026": 9,
+    "totalHours2026": 486.7,
+    "trophiesEarned2026": 217,
+    "byType": { "platinum": 3, "gold": 24, "silver": 71, "bronze": 119 },
+    "peakMonth": "Aug"
+  },
+  "topGames": [
+    {
+      "rank": 1,
+      "name": "Astro Bot",
+      "imageUrl": "",
+      "platform": "PS5",
+      "playCount": 58,
+      "hours": 142.6,
+      "sharePct": 29.3,
+      "lastPlayed": "2026-12-18T20:11:00Z"
+    },
+    {
+      "rank": 2,
+      "name": "Elden Ring",
+      "imageUrl": "",
+      "platform": "PS4",
+      "playCount": 23,
+      "hours": 118.2,
+      "sharePct": 24.3,
+      "lastPlayed": "2026-08-02T17:45:00Z"
+    },
+    {
+      "rank": 3,
+      "name": "Gran Turismo 7",
+      "imageUrl": "",
+      "platform": "PS4",
+      "playCount": 141,
+      "hours": 87.9,
+      "sharePct": 18.1,
+      "lastPlayed": "2026-11-29T21:03:00Z"
+    },
+    {
+      "rank": 4,
+      "name": "God of War Ragnarök",
+      "imageUrl": "",
+      "platform": "PS4",
+      "playCount": 9,
+      "hours": 63.4,
+      "sharePct": 13.0,
+      "lastPlayed": "2026-05-14T19:22:00Z"
+    },
+    {
+      "rank": 5,
+      "name": "Balatro",
+      "imageUrl": "",
+      "platform": "PS5",
+      "playCount": 77,
+      "hours": 41.8,
+      "sharePct": 8.6,
+      "lastPlayed": "2026-12-29T23:30:00Z"
+    }
+  ],
+  "milestones": {
+    "first": {
+      "name": "Fresh Start",
+      "game": "Balatro",
+      "iconUrl": "",
+      "type": "bronze",
+      "earnedAt": "2026-01-03T18:22:00Z",
+      "earnedRate": 38.4
+    },
+    "rarest": {
+      "name": "No Hit, No Mercy",
+      "game": "Elden Ring",
+      "iconUrl": "",
+      "type": "platinum",
+      "earnedAt": "2026-06-21T21:05:00Z",
+      "earnedRate": 0.6
+    },
+    "latest": {
+      "name": "One More Run",
+      "game": "Balatro",
+      "iconUrl": "",
+      "type": "gold",
+      "earnedAt": "2026-12-29T23:41:00Z",
+      "earnedRate": 12.7
+    }
+  },
+  "monthly": [
+    { "month": "Jan", "count": 11 },
+    { "month": "Feb", "count": 9 },
+    { "month": "Mar", "count": 14 },
+    { "month": "Apr", "count": 12 },
+    { "month": "May", "count": 18 },
+    { "month": "Jun", "count": 23 },
+    { "month": "Jul", "count": 27 },
+    { "month": "Aug", "count": 31 },
+    { "month": "Sep", "count": 19 },
+    { "month": "Oct", "count": 16 },
+    { "month": "Nov", "count": 21 },
+    { "month": "Dec", "count": 16 }
+  ]
+}
