@@ -172,9 +172,11 @@ body {
 .stat-pill .stat-value {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.9rem;
+  font-size: clamp(1.25rem, 4.6vw, 1.9rem);
   letter-spacing: -0.01em;
   display: flex; align-items: baseline; gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .stat-pill .stat-value svg { width: 20px; height: 20px; fill: var(--blue-bright); flex: none; }
 .stat-pill .stat-label { color: var(--ink-dim); font-size: 0.82rem; margin-top: 4px; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -417,7 +419,7 @@ body {
   padding: 14px 12px;
   text-align: center;
 }
-.recap-stat .v { font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; }
+.recap-stat .v { font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 4.2vw, 1.45rem); min-width: 0; }
 .recap-stat .l { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin-top: 3px; }
 .recap-foot {
   margin-top: 22px;
@@ -483,7 +485,10 @@ footer.site-foot a { color: var(--ink-dim); }
   .card { padding: 24px 18px; }
   .trophy-counters { grid-template-columns: repeat(2, 1fr); }
   .hero { padding-top: 56px; }
-  .stat-pill { min-width: 140px; flex: 1; }
+  .stat-pill { min-width: 0; flex: 1 1 100%; }
+  .recap-card { padding: 24px 16px 20px; }
+  .recap-stats { gap: 8px; }
+  .recap-stat { padding: 12px 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
