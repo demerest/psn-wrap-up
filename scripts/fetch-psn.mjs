@@ -487,7 +487,7 @@ async function main() {
       service: g.service || null,
       conceptId: g.concept?.id ?? null,
       imageUrl: g.imageUrl || '',
-      screenshotUrl: g.media?.screenshotUrl || '',
+      screenshotUrl: g.media?.screenshotUrl || g.concept?.media?.images?.[0]?.url || '',
       playCount: g.mergedPlays,
       lifetimeHours: round1(g.mergedHours),
       firstPlayed: g.firstPlayedDateTime || null,

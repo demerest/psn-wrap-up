@@ -476,11 +476,132 @@ footer.site-foot a { color: var(--ink-dim); }
   border-radius: 16px;
 }
 
+/* ---------- deep stats page ---------- */
+.deep-hero { text-align: left; }
+.deep-back {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--ink-dim);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.deep-back:hover { color: var(--blue-bright); }
+.deep-title { margin-bottom: 14px; }
+.stat-pill.deep-pill { min-width: 0; flex: 0 1 auto; padding: 12px 18px; }
+.deep-chips { justify-content: flex-start; margin-top: 0; margin-bottom: 22px; }
+
+.heatmap-scroll { overflow-x: auto; padding-bottom: 6px; }
+.heatmap { min-width: 720px; }
+
+.hist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.hist-grid svg { width: 100%; height: auto; display: block; }
+.hist-title { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 8px; }
+
+.rarity-grid { display: grid; grid-template-columns: 220px 1fr; gap: 26px; align-items: start; }
+.donut-wrap svg { width: 150px; height: 150px; display: block; margin: 0 auto; }
+.donut-num { fill: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 26px; }
+.donut-label { fill: var(--ink-dim); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.donut-legend { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.legend-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--ink-dim); }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.legend-row .legend-num { margin-left: auto; color: var(--ink); font-weight: 600; }
+.legend-row .legend-pct { width: 3.2em; text-align: right; color: var(--ink-faint); }
+
+.rare-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.rare-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(0, 4, 13, 0.4);
+  border: 1px solid var(--card-border);
+  font-size: 0.88rem;
+}
+.rare-dot { width: 10px; height: 10px; border-radius: 50%; align-self: center; }
+.rare-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.rare-game { display: block; color: var(--ink-dim); font-size: 0.78rem; font-weight: 400; }
+.rare-rate { font-family: var(--font-display); font-weight: 700; color: var(--blue-bright); white-space: nowrap; }
+.rare-date { color: var(--ink-faint); font-size: 0.78rem; white-space: nowrap; }
+
+.comp-list { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.comp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(0, 4, 13, 0.4);
+  border: 1px solid var(--card-border);
+}
+.comp-name { font-weight: 600; font-size: 0.92rem; min-width: 0; overflow-wrap: anywhere; }
+.comp-count { display: block; color: var(--ink-dim); font-size: 0.76rem; font-weight: 400; }
+.comp-row .bar { margin-top: 0; }
+.comp-meta { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.comp-pct { font-family: var(--font-display); font-weight: 800; }
+.comp-frac { color: var(--ink-dim); font-size: 0.78rem; }
+.chip.comp-plat { border-color: rgba(191, 232, 255, 0.5); color: var(--platinum); }
+.chip.comp-plat-2026 { background: rgba(0, 162, 255, 0.18); color: var(--blue-bright); border-color: rgba(0, 162, 255, 0.45); }
+
+.stack-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; }
+.legend-chip { display: inline-flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--ink-dim); }
+
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 18px; }
+.tile {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(0, 4, 13, 0.4);
+  border: 1px solid var(--card-border);
+  min-width: 0;
+}
+.tile-art {
+  width: 44px; height: 44px; flex: none;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 800;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
+}
+.tile-body { min-width: 0; }
+.tile-name { font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
+.tile-meta { color: var(--ink-dim); font-size: 0.78rem; margin-top: 2px; }
+
+.plat-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+.plat-card {
+  padding: 14px;
+  border-radius: 14px;
+  text-align: center;
+  background: rgba(0, 4, 13, 0.45);
+  border: 1px solid rgba(191, 232, 255, 0.28);
+}
+.plat-name { font-weight: 700; font-size: 0.88rem; margin-top: 8px; overflow-wrap: anywhere; }
+.plat-game { color: var(--ink-dim); font-size: 0.78rem; margin-top: 2px; }
+.plat-date { color: var(--ink-faint); font-size: 0.74rem; margin-top: 6px; }
+
+.shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
+.shot-tile { margin: 0; min-width: 0; }
+.shot, .shot-fallback {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid var(--card-border);
+}
+.shot-fallback { place-items: center; font-family: var(--font-display); font-weight: 800; color: rgba(255, 255, 255, 0.85); }
+.shot-tile figcaption { color: var(--ink-dim); font-size: 0.78rem; margin-top: 6px; overflow-wrap: anywhere; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .top-grid { grid-template-columns: 1fr; }
   .spotlight { min-height: 320px; }
   .milestones { grid-template-columns: 1fr; }
+  .hist-grid { grid-template-columns: 1fr; }
+  .rarity-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .card { padding: 24px 18px; }
@@ -490,6 +611,10 @@ footer.site-foot a { color: var(--ink-dim); }
   .recap-card { padding: 24px 16px 20px; }
   .recap-stats { gap: 8px; }
   .recap-stat { padding: 12px 6px; }
+  .rare-row { grid-template-columns: 12px minmax(0, 1fr) auto; }
+  .rare-date { grid-column: 2 / 4; }
+  .comp-row { grid-template-columns: 1fr; gap: 8px; }
+  .comp-meta { flex-wrap: wrap; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
