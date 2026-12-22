@@ -1,11 +1,12 @@
 /**
- * PSN Wrap-Up 2026 — local data fetcher.
+ * PSN Wrap-Up 2026 — local data fetcher (cross-account lookup).
  *
- * Authenticates with your private NPSSO cookie, pulls profile, played games,
- * trophy titles and per-title trophies from PSN, computes 2026 stats, and
- * writes the static file public/data/wrapup-2026.json consumed by the frontend.
+ * Authenticates with an NPSSO token from a non-restricted account (e.g. PL),
+ * resolves the public profile of TARGET_PSN_ID via makeUniversalSearch, then
+ * pulls that account's played games, trophy titles and per-title trophies.
+ * Computes 2026 stats and writes public/data/wrapup-2026.json for the frontend.
  *
- * Usage:  cp .env.example .env   (paste your NPSSO)   then   npm run fetch-data
+ * Usage:  set PSN_NPSSO + TARGET_PSN_ID in .env, then  npm run fetch-data
  */
 import 'dotenv/config';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import {
   exchangeNpssoForAccessCode,
   exchangeAccessCodeForAuthTokens,
-  getAccountDevices,
+  makeUniversalSearch,
   getProfileFromAccountId,
   getUserTrophyProfileSummary,
   getUserPlayedGames,
@@ -33,17 +34,34 @@ const PLATFORMS = { ps5_native_game: 'PS5', ps4_game: 'PS4', pspc_game: 'PC' };
 
 const NPPSO_HELP = `
 How to get (or refresh) an NPSSO token — full guide in README section 1:
-  1. In a private window, open https://ca.account.sony.com/api/v1/ssocookie and sign in
-     on the Sony page it redirects to (not the playstation.com homepage widget).
-  2. Or sign in at https://my.account.sony.com/ or https://store.playstation.com/,
-     then reopen the ssocookie URL in the same window.
-  3. Or copy the "npsso" cookie from DevTools > Application > Cookies.
-An "invalid_grant / Invalid login" response means no live SSO session cookie exists —
-repeat the steps, then put the value in .env as PSN_NPSSO=...
+  The token must come from an account whose Sony web login works (a non-restricted
+  region such as PL/UK); that account only authenticates the API calls.
+  1. Sign in on that account, then open https://ca.account.sony.com/api/v1/ssocookie
+     in the same window — or copy the "npsso" cookie from DevTools > Application
+     > Cookies (.account.sony.com / .sonyentertainmentnetwork.com).
+  An "invalid_grant / Invalid login" response means no live SSO session cookie
+  exists for that account — repeat the login, then retry.
+TARGET_PSN_ID in .env is the public online ID of the account to report on; its
+Gaming History and Trophies must be set to "Anyone" on PSN.
 `;
 
-function fail(message) {
-  console.error(`\n[psn-wrap-up] ${message}\n${NPPSO_HELP}`);
+function fail(message, help = false) {
+  console.error(`\n[psn-wrap-up] ${message}${help ? `\n${NPPSO_HELP}` : ''}\n`);
+  process.exit(1);
+}
+
+function isPrivacyError(err) {
+  const msg = String(err?.message || err);
+  return /\b403\b|forbidden|privacy/i.test(msg) || err?.status === 403 || err?.statusCode === 403;
+}
+
+function failPrivacy(err, what) {
+  console.error(
+    `\n[psn-wrap-up] Sony refused the request for "${what}" (${err?.message || err}).
+The target account's privacy settings are blocking it. On the TARGET PSN account open
+Settings > User > Privacy Settings and set Gaming History and Trophies to "Anyone",
+then run npm run fetch-data again.\n`
+  );
   process.exit(1);
 }
 
@@ -101,11 +119,12 @@ function bestAvatarUrl(avatars) {
 async function main() {
   const npsso = process.env.PSN_NPSSO;
   if (!npsso || npsso === 'your_64_char_npsso_token_here') {
-    fail('PSN_NPSSO is missing. Copy .env.example to .env and set your NPSSO token.');
+    fail('PSN_NPSSO is missing. Copy .env.example to .env and set a token from a working (non-restricted) account.', true);
   }
   if (!/^[0-9a-f]{64}$/i.test(npsso)) {
     console.warn('[psn-wrap-up] Warning: PSN_NPSSO does not look like a 64-character hex token — continuing anyway.\n');
   }
+  const targetId = (process.env.TARGET_PSN_ID || '').trim();
 
   console.log('[1/6] Exchanging NPSSO for an access token…');
   let auth;
@@ -114,22 +133,64 @@ async function main() {
     const tokens = await exchangeAccessCodeForAuthTokens(accessCode);
     auth = { accessToken: tokens.accessToken };
   } catch (err) {
-    fail(`NPSSO exchange failed (${err?.message || err}). Your token is likely expired or invalid.`);
+    fail(`NPSSO exchange failed (${err?.message || err}). The token is expired/invalid, or belongs to an account whose web login is broken — use a token from a working (e.g. PL) account.`, true);
   }
 
-  console.log('[2/6] Fetching profile and trophy summary…');
-  const { accountId } = await getAccountDevices(auth);
-  const profile = await getProfileFromAccountId(auth, accountId);
-  const trophySummary = await getUserTrophyProfileSummary(auth, accountId);
-  console.log(`      onlineId: ${profile.onlineId} (accountId ${accountId})`);
+  console.log('[2/6] Resolving target account…');
+  let accountId;
+  let onlineId;
+  let avatarUrl;
+  if (targetId) {
+    let search;
+    try {
+      search = await makeUniversalSearch(auth, targetId, 'SocialAllAccounts');
+    } catch (err) {
+      fail(`makeUniversalSearch failed for "${targetId}" (${err?.message || err}).`);
+    }
+    const results = (search?.domainResponses ?? []).flatMap((d) => d?.results ?? []);
+    const hit =
+      results.find((r) => (r?.socialMetadata?.onlineId || '').toLowerCase() === targetId.toLowerCase()) ??
+      results[0];
+    if (!hit?.socialMetadata?.accountId) {
+      fail(`No user found for TARGET_PSN_ID "${targetId}". Check the spelling — it must be the online ID (not an e-mail) of a public PSN account.`);
+    }
+    accountId = hit.socialMetadata.accountId;
+    onlineId = hit.socialMetadata.onlineId;
+    avatarUrl = hit.socialMetadata.avatarUrl || '';
+    console.log(`      target: ${onlineId} (accountId ${accountId})`);
+  } else {
+    accountId = 'me';
+    try {
+      const profile = await getProfileFromAccountId(auth, 'me');
+      onlineId = profile.onlineId;
+      avatarUrl = bestAvatarUrl(profile.avatars);
+    } catch (err) {
+      fail(`Could not load the authenticating account's own profile (${err?.message || err}).`);
+    }
+    console.log(`      target: ${onlineId} (self — TARGET_PSN_ID not set)`);
+  }
 
-  console.log('[3/6] Fetching played games…');
-  const playedGames = await paginate((offset) =>
-    getUserPlayedGames(auth, 'me', { limit: PAGE_SIZE, offset })
-  );
+  console.log('[3/6] Fetching trophy summary and played games…');
+  let trophySummary;
+  try {
+    trophySummary = await getUserTrophyProfileSummary(auth, accountId);
+  } catch (err) {
+    if (isPrivacyError(err)) failPrivacy(err, 'trophy summary');
+    fail(`getUserTrophyProfileSummary failed (${err?.message || err}).`);
+  }
+
+  let playedGames;
+  try {
+    playedGames = await paginate((offset) =>
+      getUserPlayedGames(auth, accountId, { limit: PAGE_SIZE, offset })
+    );
+  } catch (err) {
+    if (isPrivacyError(err)) failPrivacy(err, 'played games');
+    fail(`getUserPlayedGames failed (${err?.message || err}).`);
+  }
   const played2026 = playedGames.filter((g) => inYear(g.lastPlayedDateTime));
   if (played2026.length === 0) {
-    console.warn('      Warning: no games with a 2026 lastPlayedDateTime — check that your gaming activity is public on PSN.');
+    console.warn(`      Warning: no games with a 2026 lastPlayedDateTime — set the target account's Gaming History to "Anyone" and check it has 2026 activity.`);
   }
 
   // Merge same-concept entries (e.g. PS4 + PS5 versions of one game), summing hours/plays.
@@ -163,22 +224,33 @@ async function main() {
     }));
 
   console.log('[4/6] Fetching trophy titles…');
-  const trophyTitles = await paginate((offset) => getUserTitles(auth, 'me', { limit: PAGE_SIZE, offset }));
+  let trophyTitles;
+  try {
+    trophyTitles = await paginate((offset) => getUserTitles(auth, accountId, { limit: PAGE_SIZE, offset }));
+  } catch (err) {
+    if (isPrivacyError(err)) failPrivacy(err, 'trophy titles');
+    fail(`getUserTitles failed (${err?.message || err}).`);
+  }
   const titles2026 = trophyTitles.filter((t) => inYear(t.lastUpdatedDateTime));
+  if (titles2026.length === 0) {
+    console.warn(`      Warning: no trophy titles with 2026 activity — set the target account's Trophies to "Anyone" on PSN.`);
+  }
   console.log(`      ${titles2026.length} title(s) with trophy activity updated in ${YEAR}.`);
 
   console.log('[5/6] Fetching 2026 trophies per title…');
   const trophies2026 = [];
   for (const title of titles2026) {
     try {
-      const groupIds = title.hasTrophyGroups
-        ? (await getTitleTrophyGroups(auth, title.npCommunicationId)).trophyGroups.map((g) => g.trophyGroupId)
-        : ['default'];
+      let groupIds = ['default'];
+      if (title.hasTrophyGroups) {
+        const groups = (await getTitleTrophyGroups(auth, title.npCommunicationId)).trophyGroups ?? [];
+        if (groups.length > 0) groupIds = groups.map((g) => g.trophyGroupId);
+      }
 
       for (const groupId of groupIds) {
         const [earned, defs] = await Promise.all([
           paginate((offset) =>
-            getUserTrophiesEarnedForTitle(auth, 'me', title.npCommunicationId, groupId, {
+            getUserTrophiesEarnedForTitle(auth, accountId, title.npCommunicationId, groupId, {
               npServiceName: title.npServiceName,
               limit: PAGE_SIZE,
               offset,
@@ -211,6 +283,9 @@ async function main() {
       console.warn(`      Warning: skipping "${title.trophyTitleName}" (${err?.message || err}).`);
     }
   }
+  if (trophies2026.length === 0) {
+    console.warn(`      Warning: 0 trophies earned in ${YEAR} — if the target has 2026 trophy activity, its Trophies list must be public ("Anyone").`);
+  }
 
   console.log('[6/6] Computing 2026 stats…');
   const byType = { platinum: 0, gold: 0, silver: 0, bronze: 0 };
@@ -238,8 +313,8 @@ async function main() {
         'Playtime is the cumulative lifetime total PSN reports for each title you played in 2026 — not just the hours spent inside 2026.',
     },
     profile: {
-      onlineId: profile.onlineId,
-      avatarUrl: bestAvatarUrl(profile.avatars),
+      onlineId,
+      avatarUrl,
       trophyLevel: Number(trophySummary.trophyLevel) || 0,
       nextLevelProgress: trophySummary.progress ?? 0,
       lifetimeTrophies: trophySummary.earnedTrophies,
@@ -265,6 +340,7 @@ async function main() {
 
   console.log(`
 Done — wrote ${OUT_PATH}
+  account: ${onlineId}
   games played in ${YEAR}: ${data.summary.gamesPlayed2026}
   tracked hours (lifetime totals): ${data.summary.totalHours2026}
   trophies earned in ${YEAR}: ${data.summary.trophiesEarned2026} (${byType.platinum}P / ${byType.gold}G / ${byType.silver}S / ${byType.bronze}B)

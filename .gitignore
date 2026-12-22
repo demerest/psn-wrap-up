@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 .env.local
+.cache/
 
 # Local-only implementation guide — never committed
 IMPLEMENTATION_GUIDE.md

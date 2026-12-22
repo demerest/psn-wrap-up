@@ -13,7 +13,7 @@ requests and need a private 64-character `NPSSO` cookie — so the project is sp
 
 | Part | What it does |
 | --- | --- |
-| `scripts/fetch-psn.mjs` | Runs **locally** (`npm run fetch-data`) with the [`psn-api`](https://www.npmjs.com/package/psn-api) package. Authenticates with your NPSSO, pulls played games + trophy titles/trophies, filters everything to 2026, and writes `public/data/wrapup-2026.json`. |
+| `scripts/fetch-psn.mjs` | Runs **locally** (`npm run fetch-data`) with the [`psn-api`](https://www.npmjs.com/package/psn-api) package. Authenticates with an NPSSO token from a working (non-restricted, e.g. PL) account, resolves the public profile of `TARGET_PSN_ID` via universal search, pulls that account's played games + trophy titles/trophies, filters everything to 2026, and writes `public/data/wrapup-2026.json`. |
 | This static site (Vite) | Reads `data/wrapup-2026.json` at runtime and falls back to `data/wrapup-mock.json` (demo data) when no live fetch exists yet. Deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`. |
 
 Your NPSSO token never leaves your machine and is never committed (`.env` is gitignored).
@@ -22,13 +22,17 @@ Your NPSSO token never leaves your machine and is never committed (`.env` is git
 > "2026 hours" means the lifetime totals of the titles you played during 2026 —
 > the page says so in its metadata note.
 
-## 1. Get your NPSSO token
+## 1. Get an NPSSO token (from a working account)
 
-The `ssocookie` endpoint only answers if your browser holds a **live Sony SSO session**.
-An `{"error":"invalid_grant","error_description":"Invalid login"}` response means the
-session cookie is missing — commonly because the playstation.com sign-in widget never
-sets it (observed on RU accounts: the homepage shows "not logged in" right after login).
-Work through these in order, each in a **private/incognito window**:
+Sony's web login is broken for some account regions — on RU accounts the
+playstation.com homepage shows "not logged in" right after login and the
+`ssocookie` endpoint answers `{"error":"invalid_grant"}`. The workaround this
+project uses: authenticate with an account whose web login **works** (e.g. PL/UK)
+and query the RU account's *public* profile cross-account. The token's owner does
+not have to be the account you report on.
+
+To get a token from a working account, work through these in order, each in a
+**private/incognito window**:
 
 1. **Sign in on the SSO page itself.** Open <https://ca.account.sony.com/api/v1/ssocookie>
    *first*: unauthenticated it redirects to Sony's sign-in page. Log in **there**, not via
@@ -38,23 +42,24 @@ Work through these in order, each in a **private/incognito window**:
    then reopen the ssocookie URL in the same window.
 3. **Copy the cookie straight from the browser.** After any successful login, open
    DevTools → Application → Cookies and look for a cookie named `npsso` (under
-   `.account.sony.com` / `.sonyentertainmentnetwork.com`). Its value *is* the token —
-   this works even when the ssocookie endpoint misbehaves.
+   `.account.sony.com` / `.sonyentertainmentnetwork.com`). Its value *is* the token.
 4. **Change the variables.** Different browser, extensions off (ad/privacy blockers can
    drop the session cookies), cookies allowed for `*.sonyentertainmentnetwork.com`.
 
 The token is equivalent to your password and expires after roughly two months — refresh
 it the same way whenever a fetch starts failing with an auth error.
 
-If every login path bounces back to a "not signed in" page, the web session for your
-account region is broken server-side; there is no browser-side fix, and this project
-then runs on the bundled demo data.
+Then set the target in `.env`: `TARGET_PSN_ID` is the public online ID of the account
+to report on (your RU account). On **that** account, set **Gaming History** and
+**Trophies** to **"Anyone"** (Settings → User → Privacy Settings) — private lists come
+back empty or as 403s.
 
 ## 2. Set up
 
 ```bash
 npm install
-cp .env.example .env    # then paste your token as PSN_NPSSO=...
+cp .env.example .env    # then set PSN_NPSSO=<token from a working account>
+                        # and TARGET_PSN_ID=<public online ID to report on>
 ```
 
 ## 3. Preview the site
@@ -71,9 +76,12 @@ npm run preview         # serve the production build locally
 npm run fetch-data
 ```
 
-This rewrites `public/data/wrapup-2026.json`. The site automatically prefers it
-over the demo data. If your trophy list or gaming activity is private on PSN,
-the corresponding sections will come back empty — make them public first.
+This rewrites `public/data/wrapup-2026.json` for the account named by
+`TARGET_PSN_ID` (or your own account if that variable is empty). The site
+automatically prefers it over the demo data. If the target account's trophy
+list or gaming activity is private on PSN, the corresponding sections come back
+empty or the fetch stops with a 403 hint — set Gaming History and Trophies to
+"Anyone" on the target account first.
 
 ## 5. Deploy
 
@@ -101,7 +109,11 @@ src/main.js, src/styles.css  # frontend
   policy blocks npm's PowerShell shim, not npm itself. Run `npm.cmd run fetch-data`
   (or `cmd /c "npm run fetch-data"`), or allow local scripts once with
   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-- **`invalid_grant` / "Invalid login" from ssocookie** — no live SSO session cookie;
-  see §1 for the retrieval order that works around broken web logins.
-- **Sections empty after a successful fetch** — make your trophy list and gaming
-  activity public on PSN; private lists return nothing.
+- **`invalid_grant` / "Invalid login" from ssocookie** — no live SSO session cookie for
+  that account; see §1. On RU accounts the web login is broken server-side, so take the
+  token from an account whose login works (e.g. PL/UK) and use `TARGET_PSN_ID` for the
+  account you report on.
+- **403 / privacy error during a fetch** — the target account's Gaming History or Trophies
+  are not public; set both to "Anyone" (Settings → User → Privacy Settings) and re-run.
+- **Sections empty after a successful fetch** — make the target account's trophy list and
+  gaming activity public on PSN; private lists return nothing.

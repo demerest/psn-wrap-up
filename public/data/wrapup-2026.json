@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "year": 2026,
+    "generatedAt": "2026-12-22T15:12:16.801Z",
+    "source": "psn-api",
+    "playtimeNote": "Playtime is the cumulative lifetime total PSN reports for each title you played in 2026 — not just the hours spent inside 2026."
+  },
+  "profile": {
+    "onlineId": "anton_kavaliou_1",
+    "avatarUrl": "http://psn-rsc.prod.dl.playstation.net/psn-rsc/avatar/EP9000/PPSA01968_00-DEATHSDCAVATAR09_26DB7974B0CFEF01F967_l.png",
+    "trophyLevel": 416,
+    "nextLevelProgress": 17,
+    "lifetimeTrophies": {
+      "bronze": 4230,
+      "silver": 1170,
+      "gold": 537,
+      "platinum": 83
+    }
+  },
+  "summary": {
+    "gamesPlayed2026": 88,
+    "totalHours2026": 2132.9,
+    "trophiesEarned2026": 681,
+    "byType": {
+      "platinum": 13,
+      "gold": 73,
+      "silver": 162,
+      "bronze": 433
+    },
+    "peakMonth": "Feb"
+  },
+  "topGames": [
+    {
+      "rank": 1,
+      "name": "ELDEN RING",
+      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202107/0902/fS3Hhaq06TqLrbjMVplA8MaY.png",
+      "platform": "PS5",
+      "playCount": 329,
+      "hours": 401.9,
+      "sharePct": 18.8,
+      "lastPlayed": "2026-08-30T14:46:18.170000Z"
+    },
+    {
+      "rank": 2,
+      "name": "DEATH STRANDING 2: ON THE BEACH",
+      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202502/2711/cbc6c3135660ec68eacc766959a766b36d7ce3fa6010ca88.png",
+      "platform": "PS5",
+      "playCount": 182,
+      "hours": 241.4,
+      "sharePct": 11.3,
+      "lastPlayed": "2026-08-12T15:06:35.680000Z"
+    },
+    {
+      "rank": 3,
+      "name": "Lies of P",
+      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202305/2308/06b354c8015b3c71e54f43aa883aab4641285d4a91734681.png",
+      "platform": "PS5",
+      "playCount": 165,
+      "hours": 151.8,
+      "sharePct": 7.1,
+      "lastPlayed": "2026-07-03T15:36:25.040000Z"
+    },
+    {
+      "rank": 4,
+      "name": "Nine Sols",
+      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202409/1611/b3c75af796ea9931524b4c5f9500e801bb49be5664d52c17.png",
+      "platform": "Other",
+      "playCount": 141,
+      "hours": 117.9,
+      "sharePct": 5.5,
+      "lastPlayed": "2026-05-04T09:14:34.960000Z"
+    },
+    {
+      "rank": 5,
+      "name": "Broforce",
+      "imageUrl": "https://image.api.playstation.com/vulcan/ap/rnd/202010/1206/ZBrZdWMpe8J5dHsXfJxWsGHr.png",
+      "platform": "PS4",
+      "playCount": 66,
+      "hours": 97.4,
+      "sharePct": 4.6,
+      "lastPlayed": "2026-08-14T21:52:16.000000Z"
+    }
+  ],
+  "milestones": {
+    "first": {
+      "name": "The Bridge",
+      "game": "The Alters",
+      "iconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR38256_00/387e5a42-7fa0-4d6c-85b6-6ad493c114f0.png",
+      "type": "bronze",
+      "earnedAt": "2026-01-01T11:57:01Z",
+      "earnedRate": 38.6
+    },
+    "rarest": {
+      "name": "Harper? I Barely Know Her!",
+      "game": "High on Life",
+      "iconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR37403_00/e5c3be0a-5e92-4881-b628-31796b1d54df.png",
+      "type": "bronze",
+      "earnedAt": "2026-01-18T14:40:40Z",
+      "earnedRate": 0.3
+    },
+    "latest": {
+      "name": "Behemoth",
+      "game": "Valor Mortis",
+      "iconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR62338_00/f8a32ba5-d8fd-461f-85f3-ef546a073242.png",
+      "type": "silver",
+      "earnedAt": "2026-12-21T11:43:58Z",
+      "earnedRate": 21.5
+    }
+  },
+  "monthly": [
+    {
+      "month": "Jan",
+      "count": 77
+    },
+    {
+      "month": "Feb",
+      "count": 132
+    },
+    {
+      "month": "Mar",
+      "count": 49
+    },
+    {
+      "month": "Apr",
+      "count": 103
+    },
+    {
+      "month": "May",
+      "count": 85
+    },
+    {
+      "month": "Jun",
+      "count": 73
+    },
+    {
+      "month": "Jul",
+      "count": 20
+    },
+    {
+      "month": "Aug",
+      "count": 29
+    },
+    {
+      "month": "Sep",
+      "count": 54
+    },
+    {
+      "month": "Oct",
+      "count": 22
+    },
+    {
+      "month": "Nov",
+      "count": 29
+    },
+    {
+      "month": "Dec",
+      "count": 8
+    }
+  ]
+}
