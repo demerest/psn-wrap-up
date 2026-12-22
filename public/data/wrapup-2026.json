@@ -1,7 +1,7 @@
 {
   "meta": {
     "year": 2026,
-    "generatedAt": "2026-12-22T15:36:45.574Z",
+    "generatedAt": "2026-12-22T20:07:21.388Z",
     "source": "psn-api",
     "playtimeNote": "PSN publishes no per-year playtime: games are ranked by trophies earned in 2026, and hours are the cumulative lifetime totals PSN reports for each title."
   },
@@ -93,7 +93,7 @@
       "iconUrl": "https://psnobj.prod.dl.playstation.net/psnobj/NPWR38256_00/387e5a42-7fa0-4d6c-85b6-6ad493c114f0.png",
       "type": "bronze",
       "earnedAt": "2026-01-01T11:57:01Z",
-      "earnedRate": 38.5
+      "earnedRate": 38.4
     },
     "rarest": {
       "name": "Harper? I Barely Know Her!",

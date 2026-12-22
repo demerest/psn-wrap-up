@@ -29,6 +29,7 @@ const YEAR = 2026;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PAGE_SIZE = 100;
 const OUT_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/wrapup-2026.json');
+const DETAIL_OUT_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/wrapup-2026-detail.json');
 const ASSET_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/assets');
 
 const PLATFORMS = { ps5_native_game: 'PS5', ps4_game: 'PS4', pspc_game: 'PC' };
@@ -164,6 +165,7 @@ async function main() {
   let accountId;
   let onlineId;
   let avatarUrl;
+  let searchMeta = null;
   if (targetId) {
     let search;
     try {
@@ -181,6 +183,12 @@ async function main() {
     accountId = hit.socialMetadata.accountId;
     onlineId = hit.socialMetadata.onlineId;
     avatarUrl = hit.socialMetadata.avatarUrl || '';
+    searchMeta = {
+      country: hit.socialMetadata.country || null,
+      language: hit.socialMetadata.language || null,
+      isPlus: !!hit.socialMetadata.isPsPlus,
+      isOfficiallyVerified: !!hit.socialMetadata.isOfficiallyVerified,
+    };
     console.log(`      target: ${onlineId} (accountId ${accountId})`);
   } else {
     accountId = 'me';
@@ -282,10 +290,15 @@ async function main() {
           trophies2026.push({
             trophyId: t.trophyId,
             name: def?.trophyName || `Trophy #${t.trophyId}`,
+            detail: def?.trophyDetail || '',
             iconUrl: def?.trophyIconUrl || '',
             type: t.trophyType,
+            hidden: !!t.trophyHidden,
             earnedAt: t.earnedDateTime,
             earnedRate: parseRate(t.trophyEarnedRate),
+            rare: Number.isInteger(t.trophyRare) ? t.trophyRare : null,
+            groupId: t.trophyGroupId || def?.trophyGroupId || 'default',
+            reward: def?.trophyRewardName || t.trophyRewardName || null,
             game: title.trophyTitleName,
           });
         }
@@ -301,33 +314,82 @@ async function main() {
   // Rank by trophies earned in 2026: PSN publishes no per-year playtime, and
   // lifetime hours alone let an old favorite outrank the games actually played
   // in 2026 (hours stay on the card as a clearly-labeled secondary figure).
-  const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  // keep non-ASCII (CJK) characters: some titles are Chinese/Japanese-only and
+  // stripping them collapses their names to an empty key; drop tm/registered
+  // symbols first because store and trophy titles place them differently
+  const normName = (s) =>
+    String(s || '').toLowerCase().replace(/[™®©]/g, '').replace(/[^a-z0-9\u0080-\uffff]+/g, '');
+  const monthIndex = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? -1 : d.getUTCMonth();
+  };
+  const emptyRollup = () => ({
+    count: 0,
+    byType: { platinum: 0, gold: 0, silver: 0, bronze: 0 },
+    months: Array(12).fill(0),
+    first: null,
+    last: null,
+    firstTs: null,
+    lastTs: null,
+  });
   const trophiesByGame = new Map();
   for (const t of trophies2026) {
     const k = normName(t.game);
-    if (k.length >= 4) trophiesByGame.set(k, (trophiesByGame.get(k) || 0) + 1);
-  }
-  // trophy titles and store names differ ("Devil May Cry" vs "Devil May Cry 5"),
-  // so accept prefix matches in either direction once names are long enough
-  const matchKey = (k) => {
-    if (!k || k.length < 4) return null;
-    if (trophiesByGame.has(k)) return k;
-    for (const tk of trophiesByGame.keys()) {
-      if (tk.startsWith(k) || k.startsWith(tk)) return tk;
+    if (k.length < 4) continue;
+    const roll = trophiesByGame.get(k) || emptyRollup();
+    roll.count += 1;
+    if (t.type in roll.byType) roll.byType[t.type] += 1;
+    const mi = monthIndex(t.earnedAt);
+    if (mi >= 0) roll.months[mi] += 1;
+    const ts = Date.parse(t.earnedAt);
+    if (!Number.isNaN(ts)) {
+      if (roll.firstTs == null || ts < roll.firstTs) { roll.firstTs = ts; roll.first = t.earnedAt; }
+      if (roll.lastTs == null || ts > roll.lastTs) { roll.lastTs = ts; roll.last = t.earnedAt; }
     }
-    return null;
+    trophiesByGame.set(k, roll);
+  }
+  // Trophy titles and store names differ ("Devil May Cry" vs "Devil May Cry 5"),
+  // so prefix matches are accepted in either direction once names are long enough.
+  // Each title is assigned to exactly one played game (exact name wins, then the
+  // closest prefix) so a title's trophies are never counted for two games.
+  const nameRatio = (a, b) => Math.min(a.length, b.length) / Math.max(a.length, b.length);
+  const gameKeys = merged.map((g) => normName(g.localizedName || g.name));
+  const tkByGame = new Map();
+  for (const tk of trophiesByGame.keys()) {
+    let best = -1;
+    let bestScore = 0;
+    gameKeys.forEach((gk, i) => {
+      if (!gk || gk.length < 4) return;
+      let score = 0;
+      if (gk === tk) score = 3 + nameRatio(gk, tk);
+      else if (tk.startsWith(gk) || gk.startsWith(tk)) score = 2 + nameRatio(gk, tk);
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    });
+    if (best >= 0) tkByGame.set(best, [...(tkByGame.get(best) || []), tk]);
+  }
+  const rollFor = (i) => {
+    const tks = tkByGame.get(i) || [];
+    if (tks.length === 0) return null;
+    if (tks.length === 1) return trophiesByGame.get(tks[0]);
+    return tks.reduce((acc, k) => {
+      const r = trophiesByGame.get(k);
+      acc.count += r.count;
+      for (const type of Object.keys(acc.byType)) acc.byType[type] += r.byType[type];
+      r.months.forEach((m, mi) => { acc.months[mi] += m; });
+      if (!acc.first || (r.first || '') < acc.first) acc.first = r.first;
+      if (!acc.last || (r.last || '') > acc.last) acc.last = r.last;
+      return acc;
+    }, emptyRollup());
   };
-  const matchedKeys = new Set();
+  const claimed = new Set([...tkByGame.values()].flat());
   const ranked = merged
-    .map((g) => {
-      const tk = matchKey(normName(g.localizedName || g.name));
-      const count = tk ? trophiesByGame.get(tk) : 0;
-      if (tk) matchedKeys.add(tk);
-      return { g, count };
-    })
+    .map((g, i) => ({ g, count: rollFor(i)?.count ?? 0 }))
     .sort((a, b) => b.count - a.count || b.g.mergedHours - a.g.mergedHours)
     .slice(0, 5);
-  const unmatched = [...trophiesByGame.keys()].filter((k) => !matchedKeys.has(k));
+  const unmatched = [...trophiesByGame.keys()].filter((k) => !claimed.has(k));
   if (unmatched.length > 0) {
     console.warn(`      Note: ${unmatched.length} title(s) with 2026 trophies did not name-match a 2026 played game: ${unmatched.slice(0, 5).join(', ')}`);
   }
@@ -344,6 +406,18 @@ async function main() {
   }));
 
   console.log('[6/6] Computing 2026 stats and bundling images…');
+  let profileExtra = null;
+  try {
+    const p = await getProfileFromAccountId(auth, accountId);
+    profileExtra = {
+      aboutMe: p.aboutMe || '',
+      languages: p.languages || [],
+      isPlus: !!p.isPlus,
+      isOfficiallyVerified: !!p.isOfficiallyVerified,
+    };
+  } catch (err) {
+    console.warn(`      Warning: profile details unavailable (${err?.message || err}).`);
+  }
   avatarUrl = await downloadAsset(avatarUrl, 'avatar');
   for (const g of topGames) {
     if (g.imageUrl) g.imageUrl = await downloadAsset(g.imageUrl, `cover-${g.rank}`);
@@ -398,13 +472,143 @@ async function main() {
   mkdirSync(dirname(OUT_PATH), { recursive: true });
   writeFileSync(OUT_PATH, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 
+  /* ---- detailed 2026 dataset (feeds a future deep-stats page) ---- */
+  const titleByNorm = new Map();
+  for (const t of titles2026) titleByNorm.set(normName(t.trophyTitleName), t);
+
+  const gamesDetail = merged.map((g, i) => {
+    const roll = rollFor(i);
+    const tks = tkByGame.get(i) || [];
+    const title = tks.length ? titleByNorm.get(tks[0]) : undefined;
+    return {
+      name: g.localizedName || g.name,
+      platform: PLATFORMS[g.category] || 'Other',
+      category: g.category || null,
+      service: g.service || null,
+      conceptId: g.concept?.id ?? null,
+      imageUrl: g.imageUrl || '',
+      screenshotUrl: g.media?.screenshotUrl || '',
+      playCount: g.mergedPlays,
+      lifetimeHours: round1(g.mergedHours),
+      firstPlayed: g.firstPlayedDateTime || null,
+      lastPlayed: g.lastPlayedDateTime || null,
+      startedIn2026: inYear(g.firstPlayedDateTime),
+      trophies2026: roll
+        ? { count: roll.count, byType: roll.byType, months: roll.months, first: roll.first, last: roll.last }
+        : null,
+      set: title
+        ? {
+            name: title.trophyTitleName,
+            platform: title.trophyTitlePlatform,
+            defined: title.definedTrophies,
+            earnedLifetime: title.earnedTrophies,
+            progressPct: title.progress,
+            lastUpdated: title.lastUpdatedDateTime,
+          }
+        : null,
+    };
+  });
+  const titlesWithout2026Play = unmatched.map((k) => ({ name: titleByNorm.get(k)?.trophyTitleName ?? k, count: trophiesByGame.get(k).count }));
+
+  const RARITY_LABELS = { 0: 'ultraRare', 1: 'veryRare', 2: 'rare', 3: 'common' };
+  const rarity = { ultraRare: 0, veryRare: 0, rare: 0, common: 0, unknown: 0 };
+  const weekday = Array(7).fill(0);
+  const hourUTC = Array(24).fill(0);
+  const dayCount = new Map();
+  const plats2026 = [];
+  let hidden2026 = 0;
+  for (const t of trophies2026) {
+    rarity[RARITY_LABELS[t.rare] || 'unknown'] += 1;
+    if (t.hidden) hidden2026 += 1;
+    if (t.type === 'platinum') plats2026.push({ name: t.name, game: t.game, earnedAt: t.earnedAt });
+    const d = new Date(t.earnedAt);
+    if (Number.isNaN(d.getTime())) continue;
+    const dayKey = d.toISOString().slice(0, 10);
+    dayCount.set(dayKey, (dayCount.get(dayKey) || 0) + 1);
+    weekday[d.getUTCDay()] += 1;
+    hourUTC[d.getUTCHours()] += 1;
+  }
+  const earningDays = [...dayCount.keys()].sort();
+  let longestStreakDays = earningDays.length > 0 ? 1 : 0;
+  let streak = 1;
+  let longestGapDays = 0;
+  for (let i = 1; i < earningDays.length; i++) {
+    const gap = Math.round((Date.parse(earningDays[i]) - Date.parse(earningDays[i - 1])) / 86400000);
+    streak = gap === 1 ? streak + 1 : 1;
+    longestStreakDays = Math.max(longestStreakDays, streak);
+    longestGapDays = Math.max(longestGapDays, gap - 1);
+  }
+
+  const detail = {
+    meta: {
+      year: YEAR,
+      generatedAt: new Date().toISOString(),
+      source: 'psn-api',
+      scope:
+        'Exhaustive 2026 dataset: every trophy earned in the calendar year with rarity metadata, per-game 2026 rollups joined to lifetime trophy-set progress, and derived rhythm/rarity aggregates. Feeds the deep-stats page.',
+      playtimeNote:
+        'PSN publishes no per-year playtime: lifetimeHours and playCount are cumulative lifetime totals; trophies2026 blocks are calendar-year filtered.',
+    },
+    profile: {
+      onlineId,
+      accountId,
+      aboutMe: profileExtra?.aboutMe ?? null,
+      languages: profileExtra?.languages ?? null,
+      isPlus: profileExtra?.isPlus ?? searchMeta?.isPlus ?? null,
+      isOfficiallyVerified: profileExtra?.isOfficiallyVerified ?? searchMeta?.isOfficiallyVerified ?? null,
+      country: searchMeta?.country ?? null,
+      language: searchMeta?.language ?? null,
+      avatarUrl,
+      trophyLevel: Number(trophySummary.trophyLevel) || 0,
+      tier: trophySummary.tier ?? null,
+      levelProgress: trophySummary.progress ?? 0,
+      lifetimeTrophies: trophySummary.earnedTrophies,
+    },
+    summary: {
+      gamesPlayed2026: merged.length,
+      trophiesEarned2026: trophies2026.length,
+      byType,
+      peakMonth: peak && peak.count > 0 ? peak.month : null,
+    },
+    games: gamesDetail,
+    titlesWithout2026Play,
+    trophies: sortedByDate.map((t) => ({
+      trophyId: t.trophyId,
+      name: t.name,
+      detail: t.detail || '',
+      type: t.type,
+      hidden: !!t.hidden,
+      earnedAt: t.earnedAt,
+      earnedRate: t.earnedRate,
+      rare: RARITY_LABELS[t.rare] || null,
+      game: t.game,
+      groupId: t.groupId,
+      reward: t.reward,
+    })),
+    derived: {
+      byMonth: monthly,
+      weekdayUTC: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, i) => ({ day, count: weekday[i] })),
+      hourUTC: hourUTC.map((count, h) => ({ hour: h, count })),
+      activeDays: earningDays.length,
+      longestStreakDays,
+      longestGapDays,
+      rarity,
+      plats2026,
+      hiddenTrophies2026: hidden2026,
+      newGames2026: gamesDetail.filter((g) => g.startedIn2026).length,
+      psPlusGames2026: gamesDetail.filter((g) => g.service === 'ps_plus').length,
+    },
+  };
+  writeFileSync(DETAIL_OUT_PATH, `${JSON.stringify(detail, null, 2)}\n`, 'utf8');
+
   console.log(`
-Done — wrote ${OUT_PATH}
+Done — wrote ${OUT_PATH} and ${DETAIL_OUT_PATH}
   account: ${onlineId}
   games played in ${YEAR}: ${data.summary.gamesPlayed2026}
   tracked hours (lifetime totals): ${data.summary.totalHours2026}
   trophies earned in ${YEAR}: ${data.summary.trophiesEarned2026} (${byType.platinum}P / ${byType.gold}G / ${byType.silver}S / ${byType.bronze}B)
   peak month: ${data.summary.peakMonth ?? 'n/a'}
+  detail dataset: ${detail.games.length} games, ${detail.trophies.length} trophies, ${detail.derived.activeDays} active days, ${detail.derived.plats2026.length} platinum(s)
 
 Next: review the page with \`npm run dev\`, then publish with \`npm run deploy\`.`);
 }
